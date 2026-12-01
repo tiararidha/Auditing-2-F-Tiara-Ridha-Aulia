@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagram Arsitektur Virtual Interaktif 3D — Audit Sampling & Sistem Fase II</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      min-height: 460px;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Custom scrollbar for sleek dark architecture theme */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500/30">
+
+  <!-- TOP ARCHITECTURAL HEADER -->
+  <header class="border-b border-slate-800 bg-slate-900/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/40 flex items-center justify-center text-sky-400">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">ARSITEKTUR VIRTUAL 3D — AUDIT SAMPLING FASE II</h1>
+          <span class="text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ENGINE AKTIF</span>
+        </div>
+        <p class="text-xs text-slate-400">Topologi Pengujian Rinci Saldo (TDB / MUS) · Rujukan Arens dkk. Bab 17</p>
+      </div>
+    </div>
+
+    <!-- Global Toolbar Actions -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <button type="button" id="btn-flow" onclick="toggleDataFlow()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition flex items-center gap-1.5 shadow-sm">
+        <span id="flow-dot" class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+        <span id="flow-label">Aliran Data: AKTIF</span>
+      </button>
+      <button type="button" id="btn-explode" onclick="toggleExplode()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+        Exploded View: OFF
+      </button>
+      <button type="button" id="btn-wireframe" onclick="toggleXray()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+        X-Ray: OFF
+      </button>
+      <button type="button" onclick="resetCamera()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+        Reset Kamera
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE GRID -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1600px] w-full mx-auto">
+
+    <!-- LEFT / CENTER: 3D VIRTUAL ARCHITECTURE STAGE (8 COLS) -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col flex-1 shadow-xl">
+
+        <!-- Stage Top Bar & Layer Filter -->
+        <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-mono-tech uppercase text-slate-400">Fokus Node:</span>
+            <button type="button" onclick="focusNode(0)" id="node-btn-0" class="node-tab px-2.5 py-1.5 rounded-md text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">00 Semua Layer</button>
+            <button type="button" onclick="focusNode(1)" id="node-btn-1" class="node-tab px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">01 Input & Risiko</button>
+            <button type="button" onclick="focusNode(2)" id="node-btn-2" class="node-tab px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">02 Katup ARIA & CF</button>
+            <button type="button" onclick="focusNode(3)" id="node-btn-3" class="node-tab px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">03 Reaktor Sampel (n)</button>
+            <button type="button" onclick="focusNode(4)" id="node-btn-4" class="node-tab px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">04 Gerbang UMB vs TM</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="triggerPulsePacket()" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition">
+              Kirim Paket Uji
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Canvas Viewport -->
+        <div id="canvas-container" class="flex-1 min-h-[440px] lg:min-h-[540px] bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900">
+          <canvas id="arch-canvas"></canvas>
+
+          <!-- Floating HUD Top Left: Live Status -->
+          <div class="absolute top-3 left-3 pointer-events-none flex flex-col gap-2 max-w-xs">
+            <div id="hud-verdict-badge" class="px-3 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 text-xs font-mono-tech flex items-center gap-2 shadow-lg">
+              <span id="hud-verdict-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <span id="hud-verdict-text">STATUS: DITERIMA (UMB ≤ TM)</span>
+            </div>
+            <div id="hover-tooltip" class="hidden px-3 py-2 rounded-lg bg-slate-900/95 border border-sky-500/40 text-xs text-slate-200 shadow-lg">
+              <div id="hover-title" class="font-bold text-sky-400">Node</div>
+              <div id="hover-desc" class="text-slate-300 mt-0.5">Klik untuk menginspeksi arsitektur.</div>
+            </div>
+          </div>
+
+          <!-- Floating HUD Bottom Right: Controls Hint -->
+          <div class="absolute bottom-3 right-3 pointer-events-none px-3 py-1.5 rounded-lg bg-slate-900/85 border border-slate-800 text-[11px] font-mono-tech text-slate-400">
+            Seret: Orbit 360° · Gulir: Zoom · Klik Node: Inspeksi
+          </div>
+        </div>
+
+        <!-- Node Inspector Console (Bottom of 3D Card) -->
+        <div class="p-4 bg-slate-900/95 border-t border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+          <div class="md:col-span-2">
+            <div class="flex items-center gap-2">
+              <span id="inspector-badge" class="text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">ARSITEKTUR UTUH</span>
+              <h2 id="inspector-title" class="text-sm font-bold text-white">Topologi End-to-End Audit Sampling (PT Manufaktur Pinnacle)</h2>
+            </div>
+            <p id="inspector-desc" class="text-xs text-slate-300 mt-1 leading-relaxed">
+              Arsitektur ini memetakan aliran keputusan audit dari penilaian risiko awal (AAR, IR, CR), penyaringan melalui katup ARIA, penentuan ukuran sampel konfirmasi piutang (n), hingga gerbang evaluasi Upper Misstatement Bound (UMB) terhadap Tolerable Misstatement (TM).
+            </p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 font-mono-tech text-xs flex flex-col gap-1">
+            <div class="flex justify-between text-slate-400">
+              <span>THROUGHPUT SAMPEL:</span>
+              <span id="inspector-metric-1" class="text-sky-400 font-semibold">93 Item</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>INTERVAL (J):</span>
+              <span id="inspector-metric-2" class="text-amber-400 font-semibold">$53.763</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>MARGIN KEAMANAN:</span>
+              <span id="inspector-metric-3" class="text-emerald-400 font-semibold">+$3.384</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: INTERACTIVE PARAMETER CONTROLLER & TELEMETRY (4 COLS) -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- 1. Scenario Presets -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-mono-tech uppercase tracking-wider text-slate-400">Skenario Simulasi Cepat</span>
+          <span id="toast-banner" class="text-[11px] font-mono-tech text-sky-400"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+          <button type="button" onclick="applyScenario('standard')" class="w-full text-left px-3 py-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 transition flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-white">01. Standar MUS (Arens T.17-6)</div>
+              <div class="text-[11px] text-slate-400">ARIA 10% · TM $150k · Projected $15k</div>
+            </div>
+            <span class="text-[10px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">AMAN</span>
+          </button>
+          <button type="button" onclick="applyScenario('weak_control')" class="w-full text-left px-3 py-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 transition flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-white">02. Pengendalian Lemah (CR 100%)</div>
+              <div class="text-[11px] text-slate-400">ARIA turun 5% · Beban sampel meningkat</div>
+            </div>
+            <span class="text-[10px] font-mono-tech px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">KETAT</span>
+          </button>
+          <button type="button" onclick="applyScenario('breach')" class="w-full text-left px-3 py-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 transition flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-white">03. Pelanggaran Batas UMB ($35k)</div>
+              <div class="text-[11px] text-slate-400">Projected $35k mendorong UMB &gt; TM</div>
+            </div>
+            <span class="text-[10px] font-mono-tech px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">BREACH</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Real-Time Architecture Parameters -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg flex flex-col gap-3.5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 class="text-xs font-mono-tech uppercase tracking-wider text-slate-300 font-semibold">Parameter Node Arsitektur</h2>
+          <button type="button" onclick="resetParameters()" class="text-xs text-sky-400 hover:text-sky-300 font-medium">Reset Default</button>
+        </div>
+
+        <!-- Control Risk -->
+        <div>
+          <label for="ctrl-cr" class="block text-xs font-medium text-slate-300 mb-1">Node 01 · Control Risk (CR)</label>
+          <select id="ctrl-cr" onchange="updateParam('cr', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+            <option value="0.30">Rendah (CR = 30% · Pengendalian Efektif)</option>
+            <option value="0.60" selected>Sedang (CR = 60% · Efektivitas Parsial)</option>
+            <option value="1.00">Tinggi (CR = 100% · Pengendalian Lemah)</option>
+          </select>
+        </div>
+
+        <!-- ARIA -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="ctrl-aria" class="font-medium text-slate-300">Node 02 · Katup ARIA (%)</label>
+            <span id="val-aria" class="font-mono-tech text-sky-400 font-semibold">10%</span>
+          </div>
+          <input type="range" id="ctrl-aria" min="5" max="37" step="1" value="10" oninput="updateParam('aria', this.value)" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer">
+        </div>
+
+        <!-- Tolerable Misstatement -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="ctrl-tm" class="font-medium text-slate-300">Node 04 · Tolerable Misstatement (TM)</label>
+            <span id="val-tm" class="font-mono-tech text-emerald-400 font-semibold">$150.000</span>
+          </div>
+          <input type="range" id="ctrl-tm" min="50000" max="350000" step="5000" value="150000" oninput="updateParam('tm', this.value)" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer">
+        </div>
+
+        <!-- Projected Misstatement -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="ctrl-proj" class="font-medium text-slate-300">Node 04 · Projected Misstatement</label>
+            <span id="val-proj" class="font-mono-tech text-rose-400 font-semibold">$15.000</span>
+          </div>
+          <input type="range" id="ctrl-proj" min="0" max="180000" step="1000" value="15000" oninput="updateParam('proj', this.value)" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer">
+        </div>
+
+        <!-- Actual Sample Size -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="ctrl-n" class="font-medium text-slate-300">Node 03 · Ukuran Sampel Aktual (n)</label>
+            <span id="val-n" class="font-mono-tech text-amber-400 font-semibold">93 Item</span>
+          </div>
+          <input type="range" id="ctrl-n" min="20" max="250" step="1" value="93" oninput="updateParam('n', this.value)" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer">
+          <label class="mt-2 flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
+            <input type="checkbox" id="ctrl-auto-n" checked onchange="toggleAutoN(this.checked)" class="rounded border-slate-700 bg-slate-950 text-sky-500">
+            <span>Sinkronkan (n) otomatis dengan Sampel Terencana</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. Live Audit Telemetry & UMB Breakdown -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 class="text-xs font-mono-tech uppercase tracking-wider text-slate-300 font-semibold">Telemetri Evaluasi UMB</h2>
+          <span id="tel-pdr-badge" class="text-[11px] font-mono-tech px-2 py-0.5 rounded bg-slate-800 text-sky-300">PDR: 13,9%</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 font-mono-tech text-xs">
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase">Projected Misst.</div>
+            <div id="tel-proj" class="text-sm font-bold text-rose-400 mt-0.5">$15.000</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase">Basic Precision</div>
+            <div id="tel-bp" class="text-sm font-bold text-sky-400 mt-0.5">$123.816</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase">Incr. Allowance</div>
+            <div id="tel-ia" class="text-sm font-bold text-amber-400 mt-0.5">$7.800</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase">Total UMB</div>
+            <div id="tel-umb" class="text-sm font-bold text-emerald-400 mt-0.5">$146.616</div>
+          </div>
+        </div>
+
+        <!-- Visual Comparison Bar -->
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-3">
+          <div class="flex justify-between text-[11px] font-mono-tech mb-1.5">
+            <span class="text-slate-400">Rasio UMB terhadap TM</span>
+            <span id="tel-ratio" class="text-emerald-400 font-semibold">97,7% dari TM</span>
+          </div>
+          <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden flex">
+            <div id="bar-proj" class="bg-rose-500 h-full transition-all duration-200" style="width: 10%"></div>
+            <div id="bar-bp" class="bg-sky-500 h-full transition-all duration-200" style="width: 82%"></div>
+            <div id="bar-ia" class="bg-amber-400 h-full transition-all duration-200" style="width: 5%"></div>
+          </div>
+          <div class="flex items-center gap-3 mt-2 text-[10px] font-mono-tech text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Projected</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Basic Prec.</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Incr. Allow.</span>
+          </div>
+        </div>
+
+        <div id="decision-callout" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 leading-relaxed">
+          <strong>Keputusan Audit:</strong> Saldo Piutang Usaha ($5.000.000) dapat diterima karena UMB ($146.616) berada di bawah batas Tolerable Misstatement ($150.000).
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    /* ============================================================================
+       1. APPLICATION STATE & AUDIT MATHEMATICAL ENGINE (ARENS BAB 17)
+       ============================================================================ */
+    const state = {
+      pop: 5000000,
+      aar: 0.05,
+      ir: 0.60,
+      cr: 0.60,
+      aria: 10,
+      tm: 150000,
+      projected: 15000,
+      sampleSize: 93,
+      autoN: true,
+      flowActive: true,
+      exploded: false,
+      xray: false,
+      activeNode: 0
+    };
+
+    const NODE_METADATA = [
+      {
+        badge: 'ARSITEKTUR UTUH',
+        title: 'Topologi End-to-End Audit Sampling (PT Manufaktur Pinnacle)',
+        desc: 'Arsitektur ini memetakan aliran keputusan audit dari penilaian risiko awal (AAR, IR, CR), penyaringan melalui katup ARIA, penentuan ukuran sampel konfirmasi piutang (n), hingga gerbang evaluasi Upper Misstatement Bound (UMB) terhadap Tolerable Misstatement (TM).',
+        orbit: { theta: 0.35, phi: 1.05, radius: 16.5, tx: 0, ty: 1.5, tz: 0 }
+      },
+      {
+        badge: 'LAYER 01 · INPUT RISIKO',
+        title: 'Modul Input Risiko Audit & Populasi Buku Besar ($5.000.000)',
+        desc: 'Tiga menara risiko (AAR 5%, IR 60%, dan CR dinamis) menghitung Planned Detection Risk (PDR = AAR / (IR × CR)). Kenaikan Control Risk menurunkan PDR dan memaksa pengujian substantif lebih ketat.',
+        orbit: { theta: -0.32, phi: 1.04, radius: 10.5, tx: -5.4, ty: 1.6, tz: 0 }
+      },
+      {
+        badge: 'LAYER 02 · KONTROL ARIA',
+        title: 'Katup Regulasi ARIA & Faktor Kepercayaan (Confidence Factor)',
+        desc: 'Cincin toroid menyempit saat ARIA diturunkan (misalnya 10% ke 5%), menaikkan faktor kepercayaan dari 2,30 ke 3,00 sehingga memperbesar kebutuhan ukuran sampel terencana.',
+        orbit: { theta: 0.0, phi: 1.08, radius: 9.8, tx: -1.8, ty: 1.6, tz: 0 }
+      },
+      {
+        badge: 'LAYER 03 · EKSEKUSI SAMPEL',
+        title: 'Reaktor Akumulasi Bukti Konfirmasi Piutang (n)',
+        desc: 'Inti tabung menampung sampel konfirmasi eksternal (n). Semakin banyak item yang diuji, semakin kecil interval sampling (J = Populasi ÷ n) dan semakin rendah Basic Precision.',
+        orbit: { theta: 0.15, phi: 1.06, radius: 9.8, tx: 1.8, ty: 1.6, tz: 0 }
+      },
+      {
+        badge: 'LAYER 04 · GERBANG KEPUTUSAN',
+        title: 'Komparator Batas Atas Salah Saji (UMB) vs Tolerable Misstatement (TM)',
+        desc: 'Pilar komposit menjumlahkan Projected Misstatement (merah), Basic Precision (biru), dan Incremental Allowance (emas). Jika puncak UMB menembus palang TM, populasi ditolak.',
+        orbit: { theta: 0.45, phi: 1.04, radius: 10.5, tx: 5.4, ty: 1.6, tz: 0 }
+      }
+    ];
+
+    function computeAuditMetrics() {
+      const ariaDec = Math.max(0.01, Math.min(0.50, state.aria / 100));
+      const tm = Math.max(10000, state.tm);
+      const projected = Math.max(0, state.projected);
+      const expectedRatio = Math.min(0.45, projected / tm);
+
+      const baseCF = -Math.log(ariaDec);
+      const cfPlan = baseCF + expectedRatio * (2.0 + baseCF * 0.9);
+      const tmPct = tm / state.pop;
+      const plannedN = Math.max(20, Math.min(250, Math.ceil(cfPlan / tmPct)));
+      const actualN = state.autoN ? plannedN : Math.max(20, Math.min(250, Math.round(state.sampleSize)));
+
+      const pdr = Math.min(1.0, state.aar / Math.max(0.01, state.ir * state.cr));
+      const interval = state.pop / actualN;
+      const basicPrecision = interval * baseCF;
+      const incFactor = 0.20 + baseCF * 0.14;
+      const incrementalAllowance = projected * incFactor;
+      const umb = projected + basicPrecision + incrementalAllowance;
+      const margin = tm - umb;
+
+      let status = 'accept';
+      if (projected > tm) status = 'reject';
+      else if (umb > tm) status = 'warn';
+
+      return {
+        plannedN,
+        actualN,
+        pdr,
+        interval,
+        baseCF,
+        cfPlan,
+        basicPrecision,
+        incrementalAllowance,
+        umb,
+        margin,
+        status
+      };
+    }
+
+    function fmtUSD(val) {
+      const r = Math.round(val);
+      const sign = r < 0 ? '-' : '';
+      return sign + '$' + Math.abs(r).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    /* ============================================================================
+       2. THREE.JS 3D VIRTUAL ARCHITECTURE SCENE
+       ============================================================================ */
+    const engine = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      raycaster: new THREE.Raycaster(),
+      pointer: new THREE.Vector2(),
+      interactables: [],
+      groups: {},
+      meshes: {},
+      packets: [],
+      materials: [],
+      orbitTarget: { theta: 0.35, phi: 1.05, radius: 16.5, tx: 0, ty: 1.5, tz: 0 },
+      orbitCurrent: { theta: 0.35, phi: 1.05, radius: 16.5, tx: 0, ty: 1.5, tz: 0 },
+      dragging: false,
+      dragMoved: false,
+      lastPos: { x: 0, y: 0 },
+      explodeLerp: 0,
+      time: 0
+    };
+
+    function createLabelSprite(text, subtext, accentHex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 384;
+      canvas.height = 112;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 368, 96, 14);
+      ctx.fill();
+
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = accentHex;
+      ctx.font = 'bold 20px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(text, 192, 46);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '18px Inter, sans-serif';
+      ctx.fillText(subtext, 192, 78);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(3.2, 0.93, 1);
+      return sprite;
+    }
+
+    function addWireEdge(mesh, color = 0x38bdf8, opacity = 0.35) {
+      const geo = new THREE.EdgesGeometry(mesh.geometry);
+      const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+      mesh.add(new THREE.LineSegments(geo, mat));
+    }
+
+    function regMat(mat) {
+      engine.materials.push(mat);
+      return mat;
+    }
+
+    function init3D() {
+      const container = document.getElementById('canvas-container');
+      const canvas = document.getElementById('arch-canvas');
+      if (!container || !canvas || typeof THREE === 'undefined') return;
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x0b1120, 0.024);
+      engine.scene = scene;
+
+      const camera = new THREE.PerspectiveCamera(40, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 120);
+      engine.camera = camera;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight, false);
+      renderer.shadowMap.enabled = true;
+      engine.renderer = renderer;
+
+      // Lights
+      scene.add(new THREE.AmbientLight(0x94a3b8, 0.95));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+      keyLight.position.set(8, 16, 10);
+      keyLight.castShadow = true;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+      rimLight.position.set(-10, 8, -8);
+      scene.add(rimLight);
+
+      // Architectural Floor Grid & Main Bus Platform
+      const grid = new THREE.GridHelper(26, 26, 0x1e293b, 0x0f172a);
+      grid.position.y = -0.02;
+      scene.add(grid);
+
+      const baseDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(15.6, 0.28, 5.2),
+        regMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.4 }))
+      );
+      baseDeck.position.y = 0.14;
+      addWireEdge(baseDeck, 0x334155, 0.6);
+      scene.add(baseDeck);
+
+      // Data Conduit Bus (Connecting all 4 layers along X axis)
+      const busPipe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 11.4, 16),
+        regMat(new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.4 }))
+      );
+      busPipe.rotation.z = Math.PI / 2;
+      busPipe.position.set(0, 1.35, 0);
+      scene.add(busPipe);
+
+      /* --- LAYER 1: INPUT & RISK MODEL NODE (X = -5.4) --- */
+      const g1 = new THREE.Group();
+      g1.position.set(-5.4, 0.28, 0);
+      scene.add(g1);
+      engine.groups.n1 = g1;
+
+      const pad1 = new THREE.Mesh(
+        new THREE.BoxGeometry(2.8, 0.22, 3.2),
+        regMat(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 }))
+      );
+      pad1.position.y = 0.11;
+      pad1.userData = { nodeIdx: 1, title: 'Layer 01 · Input Risiko Audit', desc: 'AAR, Inherent Risk (IR), & Control Risk (CR)' };
+      addWireEdge(pad1, 0x38bdf8, 0.5);
+      g1.add(pad1);
+      engine.interactables.push(pad1);
+
+      function buildRiskTower(zOffset, colorHex, label) {
+        const g = new THREE.BoxGeometry(0.62, 1, 0.62);
+        g.translate(0, 0.5, 0);
+        const m = new THREE.Mesh(g, regMat(new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.3 })));
+        m.position.set(0, 0.22, zOffset);
+        m.userData = { nodeIdx: 1, title: `Parameter ${label}`, desc: 'Klik untuk fokus pada Layer Input Risiko.' };
+        addWireEdge(m, 0xffffff, 0.35);
+        g1.add(m);
+        engine.interactables.push(m);
+        return m;
+      }
+
+      engine.meshes.towerAAR = buildRiskTower(-0.95, 0x38bdf8, 'AAR (5%)');
+      engine.meshes.towerIR = buildRiskTower(0, 0xf59e0b, 'IR (60%)');
+      engine.meshes.towerCR = buildRiskTower(0.95, 0xf43f5e, 'CR (Dinamis)');
+
+      const lbl1 = createLabelSprite('01 · RISK ENGINE', 'PDR = AAR / (IR × CR)', '#38bdf8');
+      lbl1.position.set(0, 4.1, 0);
+      g1.add(lbl1);
+
+      /* --- LAYER 2: ARIA VALVE & CONFIDENCE FACTOR (X = -1.8) --- */
+      const g2 = new THREE.Group();
+      g2.position.set(-1.8, 0.28, 0);
+      scene.add(g2);
+      engine.groups.n2 = g2;
+
+      const pad2 = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.22, 2.8),
+        regMat(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 }))
+      );
+      pad2.position.y = 0.11;
+      pad2.userData = { nodeIdx: 2, title: 'Layer 02 · Katup ARIA', desc: 'Regulasi Risiko Penerimaan Keliru' };
+      addWireEdge(pad2, 0xa855f7, 0.5);
+      g2.add(pad2);
+      engine.interactables.push(pad2);
+
+      const outerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.95, 0.12, 16, 40),
+        regMat(new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x6d28d9, emissiveIntensity: 0.35 }))
+      );
+      outerRing.position.set(0, 1.55, 0);
+      outerRing.rotation.y = Math.PI / 2;
+      outerRing.userData = { nodeIdx: 2, title: 'Katup ARIA & CF', desc: 'Menentukan faktor kepercayaan tabel Arens.' };
+      g2.add(outerRing);
+      engine.meshes.ariaRing = outerRing;
+      engine.interactables.push(outerRing);
+
+      const innerCore = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.45, 0),
+        regMat(new THREE.MeshStandardMaterial({ color: 0xc084fc, wireframe: false, roughness: 0.2, metalness: 0.7 }))
+      );
+      innerCore.position.set(0, 1.55, 0);
+      g2.add(innerCore);
+      engine.meshes.ariaCore = innerCore;
+
+      const lbl2 = createLabelSprite('02 · KATUP ARIA', 'Confidence Factor (CF)', '#c084fc');
+      lbl2.position.set(0, 4.1, 0);
+      g2.add(lbl2);
+
+      /* --- LAYER 3: SAMPLE REACTOR (n) (X = 1.8) --- */
+      const g3 = new THREE.Group();
+      g3.position.set(1.8, 0.28, 0);
+      scene.add(g3);
+      engine.groups.n3 = g3;
+
+      const pad3 = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.22, 2.8),
+        regMat(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 }))
+      );
+      pad3.position.y = 0.11;
+      pad3.userData = { nodeIdx: 3, title: 'Layer 03 · Reaktor Sampel (n)', desc: 'Akumulasi Konfirmasi Piutang Usaha' };
+      addWireEdge(pad3, 0x10b981, 0.5);
+      g3.add(pad3);
+      engine.interactables.push(pad3);
+
+      const glassShell = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.92, 0.92, 3.2, 28, 1, true),
+        regMat(new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide }))
+      );
+      glassShell.position.y = 1.85;
+      addWireEdge(glassShell, 0x38bdf8, 0.45);
+      g3.add(glassShell);
+
+      const sampleGeo = new THREE.CylinderGeometry(0.8, 0.8, 1, 24);
+      sampleGeo.translate(0, 0.5, 0);
+      const sampleMat = regMat(new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.25, roughness: 0.3 }));
+      const sampleCore = new THREE.Mesh(sampleGeo, sampleMat);
+      sampleCore.position.y = 0.25;
+      sampleCore.userData = { nodeIdx: 3, title: 'Volume Sampel (n)', desc: 'Semakin besar n, semakin kecil interval sampling.' };
+      g3.add(sampleCore);
+      engine.meshes.sampleCore = sampleCore;
+      engine.meshes.sampleMat = sampleMat;
+      engine.interactables.push(sampleCore);
+
+      const lbl3 = createLabelSprite('03 · SAMPEL (n)', 'Interval J = Pop ÷ n', '#34d399');
+      lbl3.position.set(0, 4.1, 0);
+      g3.add(lbl3);
+
+      /* --- LAYER 4: DECISION GATE UMB vs TM (X = 5.4) --- */
+      const g4 = new THREE.Group();
+      g4.position.set(5.4, 0.28, 0);
+      scene.add(g4);
+      engine.groups.n4 = g4;
+
+      const pad4 = new THREE.Mesh(
+        new THREE.BoxGeometry(2.9, 0.22, 3.2),
+        regMat(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 }))
+      );
+      pad4.position.y = 0.11;
+      pad4.userData = { nodeIdx: 4, title: 'Layer 04 · Gerbang Keputusan', desc: 'Evaluasi UMB terhadap Tolerable Misstatement' };
+      addWireEdge(pad4, 0xf59e0b, 0.5);
+      g4.add(pad4);
+      engine.interactables.push(pad4);
+
+      // TM Pillar (Benchmark)
+      const tmGeo = new THREE.BoxGeometry(0.75, 1, 0.75);
+      tmGeo.translate(0, 0.5, 0);
+      const tmBar = new THREE.Mesh(tmGeo, regMat(new THREE.MeshStandardMaterial({ color: 0x475569, transparent: true, opacity: 0.65 })));
+      tmBar.position.set(-0.62, 0.22, 0);
+      addWireEdge(tmBar, 0x94a3b8, 0.6);
+      g4.add(tmBar);
+      engine.meshes.tmBar = tmBar;
+
+      // TM Horizontal Threshold Beam
+      const tmCrossbar = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.08, 0.95),
+        regMat(new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.25 }))
+      );
+      tmCrossbar.position.set(0, 1.8, 0);
+      g4.add(tmCrossbar);
+      engine.meshes.tmCrossbar = tmCrossbar;
+
+      // UMB Stacked Segments
+      function buildUmbPart(colorHex, label) {
+        const g = new THREE.BoxGeometry(0.75, 1, 0.75);
+        g.translate(0, 0.5, 0);
+        const m = new THREE.Mesh(g, regMat(new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 })));
+        m.position.set(0.62, 0.22, 0);
+        m.userData = { nodeIdx: 4, title: label, desc: 'Komponen pembentuk Upper Misstatement Bound.' };
+        addWireEdge(m, 0xffffff, 0.35);
+        g4.add(m);
+        engine.interactables.push(m);
+        return m;
+      }
+
+      engine.meshes.umbProj = buildUmbPart(0xf43f5e, 'Projected Misstatement');
+      engine.meshes.umbBP = buildUmbPart(0x0ea5e9, 'Basic Precision');
+      engine.meshes.umbIA = buildUmbPart(0xf59e0b, 'Incremental Allowance');
+
+      // Status Beacon Orb
+      const beaconMat = regMat(new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.6 }));
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 20), beaconMat);
+      beacon.position.set(0, 3.6, 0);
+      g4.add(beacon);
+      engine.meshes.beacon = beacon;
+      engine.meshes.beaconMat = beaconMat;
+
+      const lbl4 = createLabelSprite('04 · GERBANG UMB', 'UMB ≤ TM → Diterima', '#fbbf24');
+      lbl4.position.set(0, 4.4, 0);
+      g4.add(lbl4);
+
+      /* --- DATA FLOW PACKETS --- */
+      const packetGeo = new THREE.SphereGeometry(0.16, 12, 12);
+      for (let i = 0; i < 6; i++) {
+        const pMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const pkt = new THREE.Mesh(packetGeo, pMat);
+        pkt.position.set(-5.4 + i * 2.1, 1.35, 0);
+        pkt.userData = { progress: i / 6, speed: 0.0045, burst: false };
+        scene.add(pkt);
+        engine.packets.push(pkt);
+      }
+
+      /* --- POINTER, HOVER RAYCAST & ZOOM EVENTS --- */
+      container.addEventListener('pointerdown', (e) => {
+        engine.dragging = true;
+        engine.dragMoved = false;
+        engine.lastPos = { x: e.clientX, y: e.clientY };
+        container.setPointerCapture(e.pointerId);
+      });
+
+      container.addEventListener('pointermove', (e) => {
+        const rect = container.getBoundingClientRect();
+        engine.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        engine.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        if (engine.dragging) {
+          const dx = e.clientX - engine.lastPos.x;
+          const dy = e.clientY - engine.lastPos.y;
+          if (Math.abs(dx) > 2 || Math.abs(dy) > 2) engine.dragMoved = true;
+          engine.lastPos = { x: e.clientX, y: e.clientY };
+          engine.orbitTarget.theta -= dx * 0.0075;
+          engine.orbitTarget.phi = Math.max(0.32, Math.min(1.48, engine.orbitTarget.phi - dy * 0.0065));
+        } else {
+          handleHoverRaycast();
+        }
+      });
+
+      container.addEventListener('pointerup', (e) => {
+        engine.dragging = false;
+        try { container.releasePointerCapture(e.pointerId); } catch (err) {}
+        if (!engine.dragMoved) {
+          handleClickRaycast();
+        }
+      });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        engine.orbitTarget.radius = Math.max(6.5, Math.min(24.0, engine.orbitTarget.radius + e.deltaY * 0.009));
+      }, { passive: false });
+
+      window.addEventListener('resize', () => {
+        if (!engine.renderer || !engine.camera) return;
+        const w = container.clientWidth;
+        const h = Math.max(1, container.clientHeight);
+        engine.camera.aspect = w / h;
+        engine.camera.updateProjectionMatrix();
+        engine.renderer.setSize(w, h, false);
+      });
+
+      syncAll();
+      animate();
+    }
+
+    function handleHoverRaycast() {
+      if (!engine.camera) return;
+      engine.raycaster.setFromCamera(engine.pointer, engine.camera);
+      const hits = engine.raycaster.intersectObjects(engine.interactables, false);
+      const tooltip = document.getElementById('hover-tooltip');
+      const titleEl = document.getElementById('hover-title');
+      const descEl = document.getElementById('hover-desc');
+
+      if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.title) {
+        const data = hits[0].object.userData;
+        if (tooltip && titleEl && descEl) {
+          titleEl.textContent = data.title;
+          descEl.textContent = data.desc;
+          tooltip.classList.remove('hidden');
+        }
+      } else if (tooltip) {
+        tooltip.classList.add('hidden');
+      }
+    }
+
+    function handleClickRaycast() {
+      if (!engine.camera) return;
+      engine.raycaster.setFromCamera(engine.pointer, engine.camera);
+      const hits = engine.raycaster.intersectObjects(engine.interactables, false);
+      if (hits.length > 0 && typeof hits[0].object.userData.nodeIdx === 'number') {
+        focusNode(hits[0].object.userData.nodeIdx);
+      }
+    }
+
+    function update3DGeometry(m) {
+      if (!engine.meshes.towerAAR) return;
+
+      // Layer 1 Towers
+      engine.meshes.towerAAR.scale.y = 0.6 + (state.aar / 0.10) * 1.2;
+      engine.meshes.towerIR.scale.y = 0.6 + state.ir * 2.0;
+      engine.meshes.towerCR.scale.y = 0.6 + state.cr * 2.4;
+
+      // Layer 2 ARIA Valve Ring Aperture
+      const ringScale = 0.65 + ((state.aria - 5) / 32) * 0.55;
+      engine.meshes.ariaRing.scale.set(ringScale, ringScale, 1);
+
+      // Layer 3 Sample Core Height & Color
+      const nRatio = Math.max(0.12, Math.min(1.0, m.actualN / 240));
+      engine.meshes.sampleCore.scale.y = 0.35 + nRatio * 2.75;
+      const statusColor = m.status === 'accept' ? 0x10b981 : (m.status === 'warn' ? 0xf59e0b : 0xf43f5e);
+      engine.meshes.sampleMat.color.setHex(statusColor);
+      engine.meshes.sampleMat.emissive.setHex(statusColor);
+
+      // Layer 4 UMB vs TM Pillars ($400k -> 3.4 units)
+      const scaleFactor = 3.4 / 400000;
+      const tmH = Math.max(0.35, Math.min(3.6, state.tm * scaleFactor));
+      const projH = Math.max(0.04, state.projected * scaleFactor);
+      const bpH = Math.max(0.08, m.basicPrecision * scaleFactor);
+      const iaH = Math.max(0.02, m.incrementalAllowance * scaleFactor);
+
+      engine.meshes.tmBar.scale.y = tmH;
+      engine.meshes.tmCrossbar.position.y = 0.22 + tmH;
+
+      engine.meshes.umbProj.scale.y = projH;
+      engine.meshes.umbProj.position.y = 0.22;
+
+      engine.meshes.umbBP.scale.y = bpH;
+      engine.meshes.umbBP.position.y = 0.22 + projH;
+
+      engine.meshes.umbIA.scale.y = iaH;
+      engine.meshes.umbIA.position.y = 0.22 + projH + bpH;
+
+      const topY = Math.max(tmH, projH + bpH + iaH) + 0.65;
+      engine.meshes.beacon.position.y = topY;
+      engine.meshes.beaconMat.color.setHex(statusColor);
+      engine.meshes.beaconMat.emissive.setHex(statusColor);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!engine.renderer || !engine.scene || !engine.camera) return;
+
+      engine.time += 0.02;
+
+      // Smooth Orbit Interpolation
+      const k = 0.1;
+      engine.orbitCurrent.theta += (engine.orbitTarget.theta - engine.orbitCurrent.theta) * k;
+      engine.orbitCurrent.phi += (engine.orbitTarget.phi - engine.orbitCurrent.phi) * k;
+      engine.orbitCurrent.radius += (engine.orbitTarget.radius - engine.orbitCurrent.radius) * k;
+      engine.orbitCurrent.tx += (engine.orbitTarget.tx - engine.orbitCurrent.tx) * k;
+      engine.orbitCurrent.ty += (engine.orbitTarget.ty - engine.orbitCurrent.ty) * k;
+      engine.orbitCurrent.tz += (engine.orbitTarget.tz - engine.orbitCurrent.tz) * k;
+
+      const { theta, phi, radius, tx, ty, tz } = engine.orbitCurrent;
+      engine.camera.position.set(
+        tx + radius * Math.sin(phi) * Math.sin(theta),
+        ty + radius * Math.cos(phi),
+        tz + radius * Math.sin(phi) * Math.cos(theta)
+      );
+      engine.camera.lookAt(tx, ty, tz);
+
+      // Exploded View Animation
+      const targetExp = state.exploded ? 1 : 0;
+      engine.explodeLerp += (targetExp - engine.explodeLerp) * 0.1;
+      if (engine.groups.n1) {
+        engine.groups.n1.position.x = -5.4 - engine.explodeLerp * 1.4;
+        engine.groups.n2.position.x = -1.8 - engine.explodeLerp * 0.45;
+        engine.groups.n2.position.y = 0.28 + engine.explodeLerp * 0.55;
+        engine.groups.n3.position.x = 1.8 + engine.explodeLerp * 0.45;
+        engine.groups.n3.position.y = 0.28 + engine.explodeLerp * 0.55;
+        engine.groups.n4.position.x = 5.4 + engine.explodeLerp * 1.4;
+      }
+
+      // Spin ARIA Core
+      if (engine.meshes.ariaCore) {
+        engine.meshes.ariaCore.rotation.y += 0.025;
+        engine.meshes.ariaCore.rotation.x += 0.015;
+      }
+
+      // Data Flow Packets along Bus
+      engine.packets.forEach((pkt, idx) => {
+        pkt.visible = state.flowActive || pkt.userData.burst;
+        if (!pkt.visible) return;
+        pkt.userData.progress += pkt.userData.speed;
+        if (pkt.userData.progress > 1) {
+          if (pkt.userData.burst) {
+            pkt.visible = false;
+            pkt.userData.burst = false;
+          }
+          pkt.userData.progress %= 1;
+        }
+        const xSpan = 10.8 + engine.explodeLerp * 2.8;
+        pkt.position.x = -xSpan / 2 + pkt.userData.progress * xSpan;
+        pkt.position.y = 1.35 + Math.sin(engine.time * 3 + idx) * 0.05;
+      });
+
+      engine.renderer.render(engine.scene, engine.camera);
+    }
+
+    /* ============================================================================
+       3. UI SYNCHRONIZATION & INTERACTIVE CONTROLS
+       ============================================================================ */
+    function syncAll() {
+      const m = computeAuditMetrics();
+
+      // Update Control Labels
+      document.getElementById('ctrl-cr').value = state.cr.toFixed(2);
+      document.getElementById('ctrl-aria').value = state.aria;
+      document.getElementById('val-aria').textContent = `${state.aria}%`;
+
+      document.getElementById('ctrl-tm').value = state.tm;
+      document.getElementById('val-tm').textContent = fmtUSD(state.tm);
+
+      document.getElementById('ctrl-proj').value = state.projected;
+      document.getElementById('val-proj').textContent = fmtUSD(state.projected);
+
+      const nSlider = document.getElementById('ctrl-n');
+      nSlider.value = m.actualN;
+      nSlider.disabled = state.autoN;
+      document.getElementById('ctrl-auto-n').checked = state.autoN;
+      document.getElementById('val-n').textContent = state.autoN
+        ? `${m.actualN} Item (Auto)`
+        : `${m.actualN} Item (Rencana: ${m.plannedN})`;
+
+      // Update Inspector Metrics
+      document.getElementById('inspector-metric-1').textContent = `${m.actualN} Item`;
+      document.getElementById('inspector-metric-2').textContent = fmtUSD(m.interval);
+      const marginEl = document.getElementById('inspector-metric-3');
+      marginEl.textContent = (m.margin >= 0 ? '+' : '') + fmtUSD(m.margin);
+      marginEl.className = m.margin >= 0 ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold';
+
+      // Update Telemetry Panel
+      document.getElementById('tel-pdr-badge').textContent = `PDR: ${(m.pdr * 100).toFixed(1).replace('.', ',')}%`;
+      document.getElementById('tel-proj').textContent = fmtUSD(state.projected);
+      document.getElementById('tel-bp').textContent = fmtUSD(m.basicPrecision);
+      document.getElementById('tel-ia').textContent = fmtUSD(m.incrementalAllowance);
+
+      const umbEl = document.getElementById('tel-umb');
+      umbEl.textContent = fmtUSD(m.umb);
+      umbEl.className = `text-sm font-bold mt-0.5 ${m.status === 'accept' ? 'text-emerald-400' : (m.status === 'warn' ? 'text-amber-400' : 'text-rose-400')}`;
+
+      // Ratio Bar
+      const ratioPct = Math.round((m.umb / state.tm) * 1000) / 10;
+      const ratioEl = document.getElementById('tel-ratio');
+      ratioEl.textContent = `${ratioPct.toFixed(1).replace('.', ',')}% dari TM`;
+      ratioEl.className = `font-semibold ${m.status === 'accept' ? 'text-emerald-400' : (m.status === 'warn' ? 'text-amber-400' : 'text-rose-400')}`;
+
+      const scaleMax = Math.max(state.tm, m.umb);
+      document.getElementById('bar-proj').style.width = `${(state.projected / scaleMax) * 100}%`;
+      document.getElementById('bar-bp').style.width = `${(m.basicPrecision / scaleMax) * 100}%`;
+      document.getElementById('bar-ia').style.width = `${(m.incrementalAllowance / scaleMax) * 100}%`;
+
+      // HUD Verdict & Decision Callout
+      const hudBadge = document.getElementById('hud-verdict-badge');
+      const hudDot = document.getElementById('hud-verdict-dot');
+      const hudText = document.getElementById('hud-verdict-text');
+      const callout = document.getElementById('decision-callout');
+
+      if (m.status === 'accept') {
+        hudBadge.className = 'px-3 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 text-xs font-mono-tech flex items-center gap-2 shadow-lg';
+        hudDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        hudText.textContent = 'STATUS: DITERIMA (UMB ≤ TM)';
+        callout.className = 'p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 leading-relaxed';
+        callout.innerHTML = `<strong>Keputusan Audit:</strong> Saldo Piutang Usaha ($5.000.000) dapat diterima karena UMB (${fmtUSD(m.umb)}) ≤ batas Tolerable Misstatement (${fmtUSD(state.tm)}).`;
+      } else if (m.status === 'warn') {
+        hudBadge.className = 'px-3 py-1.5 rounded-lg bg-amber-950/90 border border-amber-500/50 text-amber-300 text-xs font-mono-tech flex items-center gap-2 shadow-lg';
+        hudDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+        hudText.textContent = 'WASPADA: UMB MELAMPAUI TM';
+        callout.className = 'p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed';
+        callout.innerHTML = `<strong>Tindakan Korektif:</strong> UMB (${fmtUSD(m.umb)}) menembus TM (${fmtUSD(state.tm)}) akibat risiko sampling. Auditor perlu memperluas ukuran sampel (n) atau meminta penyesuaian klien.`;
+      } else {
+        hudBadge.className = 'px-3 py-1.5 rounded-lg bg-rose-950/90 border border-rose-500/50 text-rose-300 text-xs font-mono-tech flex items-center gap-2 shadow-lg';
+        hudDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping';
+        hudText.textContent = 'DITOLAK: SALAH SAJI MATERIAL';
+        callout.className = 'p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 leading-relaxed';
+        callout.innerHTML = `<strong>Penolakan Populasi:</strong> Projected Misstatement (${fmtUSD(state.projected)}) sudah melampaui TM (${fmtUSD(state.tm)}). Wajib mengusulkan jurnal koreksi audit.`;
+      }
+
+      update3DGeometry(m);
+    }
+
+    function updateParam(key, value) {
+      const num = Number(value);
+      if (key === 'cr') {
+        state.cr = num;
+        state.aria = num >= 0.9 ? 5 : (num <= 0.35 ? 14 : 10);
+      } else if (key === 'aria') {
+        state.aria = num;
+      } else if (key === 'tm') {
+        state.tm = num;
+      } else if (key === 'proj') {
+        state.projected = num;
+      } else if (key === 'n') {
+        state.sampleSize = num;
+      }
+      syncAll();
+    }
+
+    function toggleAutoN(checked) {
+      state.autoN = checked;
+      if (checked) state.sampleSize = computeAuditMetrics().plannedN;
+      syncAll();
+    }
+
+    function applyScenario(name) {
+      if (name === 'standard') {
+        state.cr = 0.60; state.aria = 10; state.tm = 150000; state.projected = 15000; state.autoN = true;
+        showToast('Skenario Standar Dimuat');
+      } else if (name === 'weak_control') {
+        state.cr = 1.00; state.aria = 5; state.tm = 150000; state.projected = 15000; state.autoN = false; state.sampleSize = 93;
+        showToast('CR 100% & ARIA 5% Aktif');
+      } else if (name === 'breach') {
+        state.cr = 0.60; state.aria = 10; state.tm = 150000; state.projected = 35000; state.autoN = false; state.sampleSize = 93;
+        showToast('Simulasi Pelanggaran $35k');
+      }
+      triggerPulsePacket();
+      syncAll();
+    }
+
+    function resetParameters() {
+      applyScenario('standard');
+      focusNode(0);
+    }
+
+    function focusNode(idx) {
+      state.activeNode = idx;
+      const meta = NODE_METADATA[idx] || NODE_METADATA[0];
+      engine.orbitTarget = { ...meta.orbit };
+
+      document.getElementById('inspector-badge').textContent = meta.badge;
+      document.getElementById('inspector-title').textContent = meta.title;
+      document.getElementById('inspector-desc').textContent = meta.desc;
+
+      for (let i = 0; i <= 4; i++) {
+        const btn = document.getElementById(`node-btn-${i}`);
+        if (!btn) continue;
+        if (i === idx) {
+          btn.className = 'node-tab px-2.5 py-1.5 rounded-md text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition';
+        } else {
+          btn.className = 'node-tab px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition';
+        }
+      }
+    }
+
+    function toggleDataFlow() {
+      state.flowActive = !state.flowActive;
+      const btn = document.getElementById('btn-flow');
+      const lbl = document.getElementById('flow-label');
+      const dot = document.getElementById('flow-dot');
+      if (state.flowActive) {
+        btn.className = 'px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition flex items-center gap-1.5 shadow-sm';
+        lbl.textContent = 'Aliran Data: AKTIF';
+        dot.className = 'w-2 h-2 rounded-full bg-white animate-pulse';
+      } else {
+        btn.className = 'px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition flex items-center gap-1.5';
+        lbl.textContent = 'Aliran Data: JEDA';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+      }
+    }
+
+    function toggleExplode() {
+      state.exploded = !state.exploded;
+      const btn = document.getElementById('btn-explode');
+      btn.textContent = `Exploded View: ${state.exploded ? 'ON' : 'OFF'}`;
+      btn.classList.toggle('border-sky-500', state.exploded);
+      btn.classList.toggle('text-sky-300', state.exploded);
+    }
+
+    function toggleXray() {
+      state.xray = !state.xray;
+      const btn = document.getElementById('btn-wireframe');
+      btn.textContent = `X-Ray: ${state.xray ? 'ON' : 'OFF'}`;
+      btn.classList.toggle('border-sky-500', state.xray);
+      btn.classList.toggle('text-sky-300', state.xray);
+      engine.materials.forEach((mat) => {
+        mat.wireframe = state.xray;
+      });
+    }
+
+    function resetCamera() {
+      focusNode(0);
+    }
+
+    function triggerPulsePacket() {
+      if (!engine.scene) return;
+      const burstMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+      const burst = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), burstMat);
+      burst.position.set(-5.4, 1.35, 0);
+      burst.userData = { progress: 0, speed: 0.012, burst: true };
+      engine.scene.add(burst);
+      engine.packets.push(burst);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      setTimeout(() => {
+        if (el.textContent === msg) el.textContent = '';
+      }, 2800);
+    }
+
+    window.onload = function() {
+      init3D();
+    };
+  </script>
+</body>
+</html>
